@@ -1,0 +1,61 @@
+Python 3.13.5 | NumPy 2.3.5 | x86_64
+Train / validation / test records: 4752 792 792
+SGD        seed 11: test 81.69% | final loss 0.7773 | 0.750 s
+Momentum   seed 11: test 83.59% | final loss 0.5595 | 0.756 s
+Adam       seed 11: test 83.46% | final loss 0.5605 | 0.799 s
+RMSprop    seed 11: test 83.71% | final loss 0.5378 | 0.761 s
+AdaGrad    seed 11: test 83.08% | final loss 1.0175 | 0.773 s
+Momentum   seed 22: test 83.59% | final loss 0.5576 | 0.817 s
+Adam       seed 22: test 83.71% | final loss 0.5357 | 0.828 s
+RMSprop    seed 22: test 83.46% | final loss 0.5313 | 0.835 s
+AdaGrad    seed 22: test 84.72% | final loss 0.9524 | 0.783 s
+SGD        seed 22: test 82.95% | final loss 0.7217 | 0.838 s
+Adam       seed 33: test 83.46% | final loss 0.5570 | 0.845 s
+RMSprop    seed 33: test 83.59% | final loss 0.5329 | 0.831 s
+AdaGrad    seed 33: test 83.96% | final loss 0.9109 | 0.831 s
+SGD        seed 33: test 82.32% | final loss 0.7360 | 0.827 s
+Momentum   seed 33: test 83.96% | final loss 0.5579 | 0.795 s
+
+Best route: Nearest neighbor + 2-opt | distance: 799.65
+One-tree lower bound: 705.23 | upper gap: 13.39%
+Valid: True | cities: 100 | closed: True
+City_0 -> City_23 -> City_84 -> City_44 -> City_22 -> City_60 -> City_95 -> City_41 -> City_89 -> City_24
+City_17 -> City_8 -> City_81 -> City_48 -> City_28 -> City_45 -> City_9 -> City_75 -> City_51 -> City_73
+City_67 -> City_52 -> City_11 -> City_55 -> City_43 -> City_33 -> City_80 -> City_35 -> City_25 -> City_94
+City_2 -> City_38 -> City_30 -> City_3 -> City_87 -> City_74 -> City_76 -> City_70 -> City_62 -> City_88
+City_53 -> City_69 -> City_1 -> City_7 -> City_50 -> City_34 -> City_12 -> City_92 -> City_86 -> City_91
+City_54 -> City_39 -> City_78 -> City_82 -> City_97 -> City_18 -> City_27 -> City_65 -> City_20 -> City_96
+City_93 -> City_47 -> City_63 -> City_36 -> City_19 -> City_14 -> City_61 -> City_46 -> City_85 -> City_59
+City_16 -> City_57 -> City_13 -> City_26 -> City_15 -> City_4 -> City_21 -> City_40 -> City_98 -> City_83
+City_99 -> City_37 -> City_56 -> City_72 -> City_29 -> City_42 -> City_6 -> City_77 -> City_10 -> City_58
+City_66 -> City_49 -> City_5 -> City_31 -> City_79 -> City_32 -> City_90 -> City_68 -> City_71 -> City_64
+City_0
+
+Inference scale check (repeated test records, not cities):
+SGD        | 100,000 decision records | 0.3782 s
+Momentum   | 100,000 decision records | 0.3774 s
+Adam       | 100,000 decision records | 0.3871 s
+RMSprop    | 100,000 decision records | 0.3808 s
+AdaGrad    | 100,000 decision records | 0.3703 s
+
+Optimizer benchmark (mean ± population SD across 3 seeds)
+Method               Test accuracy (%)    Final train loss            ms/epoch
+------------------------------------------------------------------------------
+Nearest neighbor                 84.97                  --                  --
+SGD                     82.323 ± 0.515       0.745 ± 0.024      53.663 ± 2.591
+Momentum                83.712 ± 0.179       0.558 ± 0.001      52.611 ± 1.702
+Adam                    83.544 ± 0.119       0.551 ± 0.011      54.949 ± 1.259
+RMSprop                 83.586 ± 0.103       0.534 ± 0.003      53.920 ± 2.275
+AdaGrad                 83.923 ± 0.671       0.960 ± 0.044      53.053 ± 1.681
+Nearest neighbor: test agreement only; no training or seed variation.
+
+Route comparison (100 starts, MLP seed 11; lower is better)
+Method               Raw mean   Raw best  2-opt mean  2-opt best   Raw gain
+---------------------------------------------------------------------------
+Nearest neighbor      1015.79     956.19      823.55      799.65      0.00%
+SGD                   1011.48     922.66      842.74      814.21      0.42%
+Momentum               919.87     848.82      832.26      813.84      9.44%
+Adam                   920.43     848.82      830.99      810.78      9.39%
+RMSprop                918.81     853.12      832.62      807.82      9.55%
+AdaGrad                983.61     896.69      839.41      812.78      3.17%
+Raw gain: percentage reduction in mean distance versus nearest neighbor.

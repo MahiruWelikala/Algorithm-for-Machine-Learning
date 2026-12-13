@@ -10,21 +10,15 @@ import platform
 import time
 from pathlib import Path
 
-<<<<<<< Updated upstream
-=======
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
->>>>>>> Stashed changes
 import numpy as np
 
 from dataset import make_data
 from model import MLP, Optimizer
-<<<<<<< Updated upstream
-=======
 from routing import (load_distances, length, lower_bound, nearest_neighbor,
                      predict_route, two_opt, valid)
->>>>>>> Stashed changes
 
 RESULTS = Path(__file__).parent / 'results'
 EPOCHS = 15
@@ -92,11 +86,6 @@ def train(name, seed, data):
     return model, history, result
 
 
-<<<<<<< Updated upstream
-def main():
-    # Run the same experiment for every optimizer.
-    RESULTS.mkdir(exist_ok=True)
-=======
 def plot_metric(ax, history, key, title, label):
     # Plot the mean and one population SD across seeds.
     epochs = range(1, EPOCHS + 1)
@@ -254,39 +243,24 @@ def main():
     # Run the same experiment for every optimizer.
     RESULTS.mkdir(exist_ok=True)
     names, dist = load_distances()
->>>>>>> Stashed changes
     data = make_data()
     print(f'Python {platform.python_version()} | NumPy {np.__version__} '
           f'| {platform.machine()}')
     print('Train / validation / test records:', *(len(part[2]) for part in data))
     history = []
     summary = []
-<<<<<<< Updated upstream
-=======
     models = {}
->>>>>>> Stashed changes
 
     for offset, seed in enumerate(SEEDS):
         # Rotate optimizer order to reduce timing order effects.
         order = Optimizer.names[offset:] + Optimizer.names[:offset]
         for name in order:
-<<<<<<< Updated upstream
-            _, run, test = train(name, seed, data)
-=======
             model, run, test = train(name, seed, data)
->>>>>>> Stashed changes
             history.extend(run)
             summary.append(test)
             seconds = sum(row['seconds'] for row in run)
             print(f'{name:10} seed {seed}: test {test["test_accuracy"]:.2f}% | '
                   f'final loss {run[-1]["loss"]:.4f} | {seconds:.3f} s', flush=True)
-<<<<<<< Updated upstream
-
-    save_csv('history.csv', history)
-    save_csv('test.csv', summary)
-    baseline = nearest_agreement(data[2])
-    print(f'Nearest neighbor test agreement: {baseline:.2f}%')
-=======
             if seed == SEEDS[0]:
                 models[name] = model
 
@@ -298,7 +272,6 @@ def main():
     runtime(models, data[2])
     baseline = nearest_agreement(data[2])
     print_summary(history, summary, baseline, routes)
->>>>>>> Stashed changes
 
 
 if __name__ == '__main__':

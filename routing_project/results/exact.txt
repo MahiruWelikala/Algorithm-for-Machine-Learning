@@ -1,0 +1,7 @@
+Cycles: 19 | lower bound: 753.93
+Cycles: 9 | lower bound: 782.24
+Cycles: 5 | lower bound: 785.72
+Cycles: 3 | lower bound: 789.42
+Cycles: 6 | lower bound: 792.62
+Cycles: 1 | lower bound: 793.55
+Exact solver tour: 793.55 | bound: 793.55 | proven: True

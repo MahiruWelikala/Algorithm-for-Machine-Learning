@@ -1,0 +1,15 @@
+test_empty_mask (test_project.ProjectTests.test_empty_mask) ... ok
+test_exact_solver (test_project.ProjectTests.test_exact_solver) ... Cycles: 2 | lower bound: 6.00
+Cycles: 1 | lower bound: 24.00
+ok
+test_initial_weights (test_project.ProjectTests.test_initial_weights) ... ok
+test_last_candidate (test_project.ProjectTests.test_last_candidate) ... ok
+test_mask_and_gradients (test_project.ProjectTests.test_mask_and_gradients) ... ok
+test_matrix (test_project.ProjectTests.test_matrix) ... ok
+test_optimizers (test_project.ProjectTests.test_optimizers) ... ok
+test_tours (test_project.ProjectTests.test_tours) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.067s
+
+OK
