@@ -116,6 +116,22 @@ def scale(dist):
     return max(dist.sum() / (n * (n - 1)), 1e-8)
 
 
+def predict_route(model, dist, start):
+    # Let the MLP choose the next available city.
+    route = [start]
+    remaining = np.ones(len(dist), dtype=bool)
+    remaining[start] = False
+    distance_scale = scale(dist)
+
+    while remaining.any():
+        inputs = features(dist, route[-1], start, remaining, distance_scale)
+        probs, _ = model.forward(inputs[None], remaining[None])
+        city = int(probs[0].argmax())
+        route.append(city)
+        remaining[city] = False
+    return np.array(route)
+
+
 def lower_bound(dist):
     # Minimum spanning tree plus two edges incident to city 0.
     sub = dist[1:, 1:]
