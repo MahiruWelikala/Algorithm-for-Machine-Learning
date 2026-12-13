@@ -1,40 +1,36 @@
-# PUSL2099 – Intelligent Routing and Decision System
+# PUSL2099 — Intelligent Routing & Decision System
 
-A NumPy MLP routing system comparing five training optimizers, nearest-neighbor and 2-opt heuristics, and an independent exact TSP verifier on a 100-city distance matrix.
+Pure-NumPy shared candidate-scoring MLP (`6 -> 16 -> 1`) with five hand-written optimizers (SGD, Momentum, Adam, RMSprop, AdaGrad), nearest-neighbour + 2-opt baselines, a 1-tree lower bound, and an independent SciPy MILP exact TSP verifier for the supplied 100-city symmetric distance matrix.
 
-## Run
+## Setup
 
-Use Python 3.10 or later. From this folder:
+Requires Python 3.10+ (`numpy`, `matplotlib`, `scipy`). From inside `routing_project/`:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m unittest -v test_project
-python main.py
-python exact.py
 ```
 
-`main.py` trains five optimizers, three seeds each, and compares route construction with nearest neighbor. `exact.py` is a separate optional certificate using SciPy MILP; it does not train the MLP. It stops after about 45 seconds if no proof is found. The saved run did prove optimality. The output is a closed 100-city tour; distances have no specified physical unit.
+## Run Commands
 
-## Files
+```bash
+# Run all 8 automated unit tests (matrix, finite-difference gradients, 5 optimizers, tours, exact cuts)
+python -m unittest -v test_project
 
-- `routing.py` — distance validation, features, route construction, 2-opt and lower bound.
-- `dataset.py` — purely synthetic graphs and teacher labels.
-- `model.py` — NumPy MLP, backpropagation, five optimizers.
-- `main.py` — controlled benchmark, figures and route evaluation.
-- `exact.py` — exact TSP verification (separate from ML).
-- `test_project.py` — numerical gradient, optimizer, input and route tests.
-- `data/` — unchanged supplied matrix.
-- `results/` — measured outputs, CSV tables and charts.
+# Run the exact MILP TSP optimality verifier (proves optimal tour length 793.55)
+python exact.py
 
-## Results
+# Run the full 3-seed optimizer benchmark, 100-start route comparison, 100k inference timer, and charts
+python main.py
+```
 
-- `history.csv`: each seed, optimizer and epoch, validation accuracy/loss and training-only seconds.
-- `test.csv`: final held-out synthetic test accuracy and loss.
-- `routes.csv`: raw and 2-opt lengths for all 100 starts (seed 11).
-- `best_route.csv`: best heuristic route, 799.65; `exact_route.csv`: certified optimum, 793.55.
-- `runtime.csv`: repeated 100,000 decision-record inference check, not 100,000 cities.
-- `run.txt`, `tests.txt`, `exact.txt`: console logs from the current run.
-- `accuracy.png`, `loss.png`, `seconds.png`, `comparison.png`: mean and population SD across three seeds.
-- `*_terminal.png`: screenshots of the current console logs displayed in a terminal.
+## Project Layout
 
-All five optimizers use float64 weights, identical initialization and identical batch permutations within each seed. The terminal benchmark includes nearest-neighbor agreement on the same test decisions, and mean ± population SD for each optimizer. Timing SD is calculated across the three run-level mean epoch times. Training uses 24 purely synthetic 100-city graphs, with 4 separate synthetic graphs for validation and 4 for test (generation seed 2026). The supplied 100-city matrix is a completely unseen target evaluation case for the trained models: no target graph or subgraph enters training, validation or synthetic testing, so there is zero target-to-training data leakage in this pipeline. The target matrix is used only for routing evaluation, exact verification and standalone correctness tests. Accuracy means agreement with a heuristic teacher, not global-optimal route accuracy. The exact verifier supplies the independent optimum for the target case. The comparison is for the shared learning rate 0.01, not individually tuned optimizers.
+- `routing.py` — Matrix loader/validator, cyclic tour length, nearest neighbour, vectorized 2-opt, 6 candidate features, MLP rollout, and 1-tree lower bound.
+- `dataset.py` — Leak-free synthetic Euclidean graph generator and 2-opt reference decision extractor (24 train / 4 validation / 4 test graphs, seed 2026).
+- `model.py` — Pure-NumPy `float64` shared MLP (`129` parameters, masked softmax, analytical backpropagation) and five optimizers (`SGD`, `Momentum`, `Adam`, `RMSprop`, `AdaGrad`).
+- `main.py` — Controlled 3-seed benchmark (`SEEDS=(11, 22, 33)`, `EPOCHS=15`, `BATCH=64`, `LR=0.01`), 100-start unseen route evaluation, 100,000-record repeated inference check, and Matplotlib chart generation.
+- `exact.py` — Independent SciPy HiGHS MILP solver with iterative subtour elimination cuts.
+- `test_project.py` — 8-test `unittest` suite covering matrix invariants, central finite-difference gradients, two-step optimizer checks, brute-force small tours, edge masks, and subtour-cut enforcement.
+- `data/tsp_data_100_distance_matrix.csv` — Supplied 100x100 symmetric distance matrix.
+- `results/` — Verified Windows (`Python 3.14.7 | NumPy 2.5.5 | AMD64`) benchmark CSVs and charts matching `PUSL2099_Project_Report.pdf`.
+- `AI_use_log.txt` — Verbatim 18-entry AI tool use log (10 chats, Assisted Work A2–A3, A5–A11) matching Appendix C of the report.

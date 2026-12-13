@@ -1,0 +1,812 @@
+PUSL2099 Algorithms for Machine Learning — AI Tool Use Log
+Project: Intelligent Routing & Decision System (NumPy MLP + 5 Optimizers + MILP Verifier)
+Tool Used: ChatGPT (6 members, 10 chats, 18 prompts)
+Categories Used: A2, A3, A5, A6, A7, A8, A9, A10, A11 (Assisted Work)
+Working Policy: Humans own architecture, integration, testing, and final code/report; ChatGPT is used
+for targeted code snippets, debugging, math checks, code review, plotting, test design, complexity checks,
+and report structuring, language refinement, and Word/PDF typesetting from group-supplied materials.
+All prompts and responses below are recorded unedited, followed by what we adopted, changed, and verified.
+
+GROUP MEMBERS
+- M1: Mahiru Welikala (27108833) — GitHub: MahiruWelikala [Phases 01 & 08]
+- M2: Savina Methmica (27108843) — GitHub: savina-methmica [Phases 02, 07 & 09]
+- M3: Thevidu Muhandiram (27108847) — GitHub: TheviduBhanuka7 [Phase 03]
+- M4: Upeksha Karunarathna (27108826) — GitHub: lakminiupeksha32-glitch [Phase 04]
+- M5: Dhananjaya Thennakoon (27108839) — GitHub: dhananjayathennakoon10-prog [Phase 05]
+- M6: Thamith Munasinghe (27108832) — GitHub: Thamithjazz [Phase 06]
+
+INDEX
+ID | Date       | Member (ID)                         | Phase | Thread | Cat      | Attachments
+01 | 2026-12-11 | Mahiru Welikala (27108833)          | P1    | C1/T1   | A3, A8   | None
+02 | 2026-12-11 | Mahiru Welikala (27108833)          | P1    | C1/T2   | A7, A8   | (same thread)
+03 | 2026-12-11 | Savina Methmica (27108843)          | P2    | C2/T1   | A8, A7   | routing.py (Phase 1)
+04 | 2026-12-11 | Savina Methmica (27108843)          | P2    | C2/T2   | A8       | (same thread)
+05 | 2026-12-12 | Thevidu Muhandiram (27108847)       | P3    | C3/T1   | A8       | routing.py (Phase 2)
+06 | 2026-12-12 | Thevidu Muhandiram (27108847)       | P3    | C3/T2   | A8       | (same thread)
+07 | 2026-12-12 | Upeksha Karunarathna (27108826)     | P4    | C4/T1   | A8       | Slide 11 - Multilayer Perceptron.pdf
+08 | 2026-12-12 | Upeksha Karunarathna (27108826)     | P4    | C4/T2   | A7, A8   | (same thread)
+09 | 2026-12-12 | Upeksha Karunarathna (27108826)     | P4    | C4/T3   | A6       | model.py (Phase 4)
+10 | 2026-12-13 | Dhananjaya Thennakoon (27108839)    | P5    | C5/T1   | A7, A8   | dataset.py (Phase 3), model.py (Phase 4)
+11 | 2026-12-13 | Thamith Munasinghe (27108832)       | P6    | C6/T1   | A7, A8   | routing.py (Phase 4)
+12 | 2026-12-13 | Thamith Munasinghe (27108832)       | P6    | C6/T2   | A8, A7   | (same thread)
+13 | 2026-12-13 | Savina Methmica (27108843)          | P7    | C7/T1   | A7, A10  | main.py (Phase 5), routing.py (Phase 4)
+14 | 2026-12-13 | Savina Methmica (27108843)          | P7    | C7/T2   | A10      | P7_tables.png (cropped terminal output)
+15 | 2026-12-14 | Mahiru Welikala (27108833)          | P8    | C8/T1   | A9       | routing.py, model.py, exact.py (Phase 7)
+16 | 2026-12-14 | Savina Methmica (27108843)          | P9    | C9/T1   | A10, A8  | routing.py, model.py, main.py, exact.py (Phase 8)
+17 | 2026-12-14 | Savina Methmica (27108843)          | P9    | C10/T1  | A2,A5,A10,A11 | PUSL2099_Routing_System.zip, images.zip, AI_use_log.txt, 2 official templates
+18 | 2026-12-14 | Savina Methmica (27108843)          | P9    | C10/T2  | A5,A10,A11 | signature.png (same thread)
+
+------------------------------------------------------------------------
+Entry 01 | Phase 1 | Chat 1 (Turn 1) | Member: Mahiru Welikala (27108833) | Date: 2026-12-11
+Tool: ChatGPT | Categories: A3, A8 | Attached: None
+------------------------------------------------------------------------
+PROMPT:
+Starting a group ML coursework (6 people) where we have to build a pure-NumPy MLP routing decision block plus 5 hand-written optimizers (SGD, Momentum, Adam, RMSprop, AdaGrad) for a 100-city TSP.
+
+The catch: the dataset we were given (data/tsp_data_100_distance_matrix.csv) is just a 100x100 symmetric distance matrix with City_0..City_99 labels and no (x, y) coordinates.
+
+Before we set up the repo, two quick design questions:
+1. Instead of making an MLP with 100 output classes tied to fixed city IDs, we're thinking of scoring every unvisited candidate city using a small shared MLP (e.g. 6 features -> 16 hidden ReLU -> 1 scalar logit) and applying a masked softmax over remaining cities. Does that make sense for a distance-matrix-only TSP?
+2. What's a clean flat module layout for 6 people so we don't step on each other's files? (We want pure NumPy for the core ML, matplotlib for charts, and maybe SciPy later for an exact TSP check.)
+
+FULL OUTPUT:
+**1. Yes.** A shared `6 → 16 → 1` MLP is a good fit for a distance-matrix-only TSP. At each step, build one feature row per unvisited city, stack the rows into an `(m, 6)` array, and score all `m` candidates in one forward pass. Apply softmax **across candidates**. If you build only unvisited rows, the mask is implicit. If you keep all 100 rows, set visited logits to `-np.inf` before softmax. Once `m == 0`, close the tour by returning to the start.
+
+For current city `i`, start `s`, candidate `j`, and unvisited set `U`, a reasonable first feature vector is:
+
+| Feature | What it captures |
+|---|---|
+| `D[i, j]` | Cost of taking this step |
+| `D[j, s]` | Cost of eventually closing the tour from `j` |
+| Minimum `D[j, k]` over `k` in `U \ {j}` | Cheapest onward step |
+| Mean `D[j, k]` over the same set | How far `j` lies from the remaining cities on average |
+| `D[i, j] + D[j, s] - D[i, s]` | Extra cost of inserting `j` before a return to the start |
+| `len(U) / 100` | How much of the tour remains |
+
+Scale distance-valued features by one common value, such as the mean off-diagonal distance. When `j` is the only candidate, take it directly. With these features, relabeling the cities just reorders their scores. That gives you a simple correctness test.
+
+**Settle the training signal early.** The matrix supplies edge costs but no target next-city labels. If the coursework focuses on comparing optimizers, one manageable setup is to generate fixed heuristic tours, train with next-city cross-entropy, and compare all five optimizers from the same initial weights with the same minibatch order. Report **closed-tour length** alongside loss and include a nearest-neighbor baseline. With one matrix, held-out starts measure performance on new starts for that same instance.
+
+**2. I’d use six flat modules with one owner each.** Agree on the interfaces before splitting up:
+
+| Owner | Module | Responsibility and interface |
+|---|---|---|
+| 1 | `data.py` | Read the labeled CSV, align columns to row-label order, validate the matrix, and expose `D` and city labels. |
+| 2 | `routing.py` | Own tour state, candidate features, heuristic tours, and closed-tour length. `candidate_features(...)` returns candidate IDs and feature rows in matching order. |
+| 3 | `model.py` | Own MLP initialization, forward/backward passes, and stable softmax cross-entropy. Return one gradient array per parameter. |
+| 4 | `optimizers.py` | Implement SGD, Momentum, Adam, RMSprop, and AdaGrad behind `step(params, grads)`. Each optimizer instance owns its state. |
+| 5 | `train.py` | Build training examples, run seeded training and decoding, and record losses and tours using the shared interfaces. |
+| 6 | `evaluate.py` | Run optimizer comparisons, check tour validity, score baselines, and plot with matplotlib. Keep any later SciPy exact-solver check here. |
+
+The most important interface detail is that **a target is a row index in the current candidate array**. If the candidate IDs are `[3, 18, 72]` and the teacher chooses `City_18`, the target is `1`. On decoding, map the winning row back through that same array.
+
+HOW WE USED IT:
+- Adopted: Confirmed the shared 6 -> 16 -> 1 candidate-scoring MLP with -np.inf masked softmax over all 100 rows and common mean off-diagonal distance scaling.
+- Adapted / Changed: Adopted our own 6-file flat layout (routing.py, dataset.py, model.py, main.py, exact.py, test_project.py) instead of splitting optimizers.py/evaluate.py, kept fixed city-index rows with explicit boolean masks instead of compressed candidate arrays, and swapped feature 5 to (D[i,j] + closest) / scale in Phase 2.
+- Verified: Initialized repo layout, .gitignore, requirements.txt, and data/tsp_data_100_distance_matrix.csv.
+
+------------------------------------------------------------------------
+Entry 02 | Phase 1 | Chat 1 (Turn 2) | Member: Mahiru Welikala (27108833) | Date: 2026-12-11
+Tool: ChatGPT | Categories: A7, A8 | Attached: (same thread)
+------------------------------------------------------------------------
+PROMPT:
+Nice, keeping it flat with routing.py, dataset.py, model.py, main.py, exact.py, and test_project.py makes a lot of sense.
+
+I'm kicking off routing.py right now. Can you give me a clean pure-NumPy + csv.reader snippet for load_distances() that reads the CSV (skipping pandas completely) and validates:
+- non-empty, at least 3 cities
+- column labels match row labels with no duplicates
+- finite, non-negative float64 values
+- exact symmetry and zero diagonal
+
+Also quick sanity check: for cyclic tour length, does dist[route, np.roll(route, -1)].sum() automatically include the return edge back to route[0]?
+
+FULL OUTPUT:
+Yes. For a 1-D route `[a, b, c]`, `np.roll(route, -1)` gives `[b, c, a]`, so `dist[route, np.roll(route, -1)].sum()` includes `dist[c, a]`. Store each city once, using integer indices into `dist`.
+
+For `routing.py`, this loader returns `(dist, labels)` in **CSV header order**. It matches rows by label, so a different row order is fine. It assumes the first column holds row labels and ignores the top-left header cell.
+
+```python
+import csv
+
+import numpy as np
+
+
+def load_distances(path="data/tsp_data_100_distance_matrix.csv"):
+    with open(path, newline="", encoding="utf-8-sig") as file:
+        reader = csv.reader(file)
+        header = next(reader, None)
+        if not header:
+            raise ValueError("Distance CSV is empty or missing its header")
+
+        labels = [cell.strip() for cell in header[1:]]
+        n = len(labels)
+        if n < 3:
+            raise ValueError(f"Expected at least 3 cities, found {n}")
+        if "" in labels or len(set(labels)) != n:
+            raise ValueError("Column labels must be non-empty and unique")
+
+        index = {label: i for i, label in enumerate(labels)}
+        dist = np.empty((n, n), dtype=np.float64)
+        seen = set()
+
+        for row in reader:
+            if len(row) != n + 1:
+                raise ValueError(
+                    f"Line {reader.line_num}: expected a row label and {n} distances"
+                )
+
+            label = row[0].strip()
+            if label not in index:
+                raise ValueError(f"Line {reader.line_num}: unknown row label {label!r}")
+            if label in seen:
+                raise ValueError(f"Line {reader.line_num}: duplicate row label {label!r}")
+
+            try:
+                values = np.asarray(row[1:], dtype=np.float64)
+            except ValueError as exc:
+                raise ValueError(f"Row {label!r} contains a non-numeric distance") from exc
+
+            if not np.isfinite(values).all() or (values < 0).any():
+                raise ValueError(f"Row {label!r} contains a non-finite or negative distance")
+
+            dist[index[label]] = values
+            seen.add(label)
+
+    missing = [label for label in labels if label not in seen]
+    if missing:
+        raise ValueError(f"Missing distance rows: {missing}")
+    if not np.all(dist.diagonal() == 0):
+        raise ValueError("Distance matrix diagonal must be exactly zero")
+    if not np.array_equal(dist, dist.T):
+        raise ValueError("Distance matrix must be exactly symmetric")
+
+    return dist, labels
+```
+
+HOW WE USED IT:
+- Adopted: Used pure-NumPy + csv.reader validation in load_distances() (non-empty, >= 3 cities, matching unique row/col labels, finite non-negative float64, zero diagonal, exact symmetry) and dist[route, np.roll(route, -1)].sum() for cyclic length().
+- Adapted / Changed: Simplified load_distances() to return (names, dist) and assert row order matches column order directly (names == row_names) instead of remapping arbitrary row orders.
+- Verified: Ran Phase 1 check on tsp_data_100_distance_matrix.csv: 100 (100, 100) float64, scale 53.5976, valid True, sequential tour length 5287.65.
+
+------------------------------------------------------------------------
+Entry 03 | Phase 2 | Chat 2 (Turn 1) | Member: Savina Methmica (27108843) | Date: 2026-12-11
+Tool: ChatGPT | Categories: A8, A7 | Attached: routing.py (Phase 1)
+------------------------------------------------------------------------
+PROMPT:
+hey, I'm trying to speed up 2-opt in NumPy for a 100-city symmetric TSP (base file attached). I wrote this to check all index pairs at once:
+
+left, right = np.triu_indices(n, k=2)
+old_cost = dist[route[left], route[(left + 1) % n]] + dist[route[right], route[(right + 1) % n]]
+new_cost = dist[route[left], route[right]] + dist[route[(left + 1) % n], route[(right + 1) % n]]
+
+Wait - when left is 0 and right is n-1 on a closed tour, don't those two edges meet at city 0? Should I filter that case out, and is reversing route[left+1 : right+1] always the right segment to flip?
+
+FULL OUTPUT:
+Yes. Filter out `(0, n - 1)`, and keep using `route[i + 1 : j + 1]` for each remaining pair `i < j`.
+
+In your base file, `valid()` requires each city to appear once, and `length()` closes the tour with `np.roll`. So the first and last edges meet at `route[0]` (which can be any city). Choosing those two edges just traverses the same symmetric tour in reverse, with zero cost change.
+
+`k=2` already skips adjacent edges within the array. You can filter the one wraparound pair once and reuse the indices across iterations:
+
+```python
+left, right = np.triu_indices(n, k=2)
+keep = (left != 0) | (right != n - 1)
+left, right = left[keep], right[keep]
+```
+
+For a selected pair, write the tour as `… A B … C D …`, where `A = route[i]` and `C = route[j]`. Reversing `B … C` replaces `A–B` and `C–D` with `A–C` and `B–D`, exactly matching your `new_cost`. Symmetry preserves the cost of every edge inside the reversed segment.
+
+```python
+route[i + 1 : j + 1] = route[i + 1 : j + 1][::-1]
+```
+
+This also works when `j == n - 1` and `i > 0`. The slice runs to the end of the array, and `D` wraps to `route[0]`. For 100 cities, the filter leaves **4,850** candidate moves.
+
+HOW WE USED IT:
+- Adopted: Filtered out the wrap-around pair (0, n - 1) once before the 2-opt loop using keep = (left != 0) | (right != n - 1) and reversed route[begin:end] in place on the best improving move.
+- Adapted / Changed: Added our own -1e-8 minimum improvement stopping threshold and copied the input route upfront so two_opt() does not mutate the caller's array.
+- Verified: Tested on the 100-city matrix from City_0: valid closed tour improved 991.46 -> 831.81 (4,850 candidate moves per pass).
+
+------------------------------------------------------------------------
+Entry 04 | Phase 2 | Chat 2 (Turn 2) | Member: Savina Methmica (27108843) | Date: 2026-12-11
+Tool: ChatGPT | Categories: A8 | Attached: (same thread)
+------------------------------------------------------------------------
+PROMPT:
+oh yeah that makes sense, good catch on the wrap-around edge.
+
+quick follow-up before I finish routing.py: we checked our CSV distance matrix and saw tiny 0.01 triangle inequality violations from rounding. Does the 1-tree lower bound (MST on cities 1..n-1 plus the two smallest edges from city 0) still give a valid lower bound even if triangle inequality is slightly off?
+
+FULL OUTPUT:
+Yes. The 1-tree lower bound is valid for your rounded symmetric matrix, regardless of the size of the triangle inequality violations.
+
+Take any tour and remove city 0 and its two incident edges. What remains is a path through every other city, so it’s a spanning tree. The MST on those cities costs at most that path. The two cheapest edges from city 0 **to distinct other cities** likewise cost at most the two removed edges. Adding those inequalities gives a lower bound on every tour, including the optimal one.
+
+The proof uses no triangle inequality. Just compute the bound and the tour cost from the same rounded matrix.
+
+HOW WE USED IT:
+- Adopted: Kept the original rounded CSV distance matrix unmodified and computed both the 1-tree lower bound and all tour lengths on the exact same matrix.
+- Adapted / Changed: Implemented lower_bound() directly in routing.py with a short pure-NumPy Prim's MST loop over cities 1..n-1 plus np.sort(dist[0, 1:])[:2].sum() so routing.py needs no SciPy dependency.
+- Verified: Verified lower_bound(dist) = 705.23 (< 831.81 heuristic tour) and features() output shape (100, 6).
+
+------------------------------------------------------------------------
+Entry 05 | Phase 3 | Chat 3 (Turn 1) | Member: Thevidu Muhandiram (27108847) | Date: 2026-12-12
+Tool: ChatGPT | Categories: A8 | Attached: routing.py (Phase 2)
+------------------------------------------------------------------------
+PROMPT:
+Hi! We only have one unlabeled 100x100 TSP distance matrix for our coursework, so I'm building dataset.py on top of the attached routing.py to generate 2-opt reference tours and extract next-city training examples.
+
+Quick sanity check before I code it (don't write the code, just want to check my logic):
+1. We were thinking of slicing random subgraphs from the given 100-city matrix for training, vs generating completely separate synthetic Euclidean TSP graphs for train/val/test and leaving the given matrix untouched until final route evaluation. Would slicing subgraphs from the given matrix count as data leakage?
+2. When walking along a tour to save (features, remaining_mask, next_city) pairs, what are the most common bugs people hit? (I'm already wondering about mutating the mask array in place or keeping the last step when only 1 city is left.)
+
+FULL OUTPUT:
+1. Yes, if the 100-city matrix is your held-out evaluation instance.
+ A training subgraph reuses exact city-to-city distances from that instance, even if you generate its 2-opt tour from scratch. If the coursework goal is to optimize this one known matrix, that reuse can be legitimate. Describe the result as performance on a known instance.
+For an unseen-instance evaluation, your synthetic plan is cleaner. Assign whole graphs to train, validation, and test before generating tours or step examples, so every start and tour from one graph stays in one split. Use validation to make modeling decisions, then report the final route length on the untouched coursework matrix. One caveat is that load_distances checks symmetry but does not establish that the distances are Euclidean, so synthetic test performance may differ from performance on the coursework instance.
+2. Save each example just before taking the move. For a reference tour [2, 0, 3, 1], the first example has start and current city 2, remaining cities {0, 1, 3}, and target 0. Save the features and a copy of that mask, then mark 0 visited and advance to it. The target must be marked True in every saved mask.
+- Mask aliasing. features in the attachment allocates a fresh array on each call. The mutable remaining array is the one that needs a snapshot. Otherwise, earlier examples can all end up with the final mask.
+- Index alignment. features returns one row per city in the current matrix, including zero rows for visited cities. On the second move of the example, the remaining cities are [1, 3] and the target is city 3. Its target index is 3 with full-matrix rows, or 1 if you compact the rows to those two candidates. Apply the mask when scoring full rows so a visited city cannot win.
+- Final step and closure. I’d skip the one-city-left step for training and next-city accuracy. Its move is forced, and a correctly masked softmax gives it zero loss and automatic credit. Still take that move when constructing the route. The return to start is already counted by length and needs no training example.
+With a fixed start, a valid 100-city reference tour should therefore yield 98 decision examples, with saved mask sizes running from 99 down to 2. For final evaluation, score the completed tour by length. A different next city can still lead to an equally good or shorter tour than the 2-opt reference.
+
+HOW WE USED IT:
+- Adopted: Generated independent synthetic Euclidean graphs for train, validation, and test splits (assigned strictly by whole graph) and kept the supplied 100-city CSV untouched for unseen final route evaluation; preserved full city-index row alignment with routing.features().
+- Adapted / Changed: Kept all n - 1 = 99 step transitions per 100-city tour (rather than dropping the 1-city-left forced step to 98) so examples() walks zip(route[:-1], route[1:]) uniformly; noted the synthetic Euclidean vs. unlabeled matrix caveat for the report.
+- Verified: Confirmed dataset.py never imports load_distances() and splits 32 independent graphs into 24 train / 4 validation / 4 test (seed 2026).
+
+------------------------------------------------------------------------
+Entry 06 | Phase 3 | Chat 3 (Turn 2) | Member: Thevidu Muhandiram (27108847) | Date: 2026-12-12
+Tool: ChatGPT | Categories: A8 | Attached: (same thread)
+------------------------------------------------------------------------
+PROMPT:
+Haha okay I actually hit a bug while testing dataset.py right after coding it. Look at my inner loop:
+
+remaining = np.ones(n, dtype=bool)
+for current, target in zip(route[:-1], route[1:]):
+    remaining[current] = False
+    record = features(dist, current, start, remaining, distance_scale)
+    inputs.append(record)
+    masks.append(remaining)
+    labels.append(target)
+
+When I checked my saved masks array at the end, almost every row was mostly False and my target sanity check failed! Is Python storing references to the same remaining array until the loop finishes, so I need remaining.copy()? Also, if I sample tours=2 random starting cities per 100-city synthetic graph (24 train / 4 val / 4 test graphs), does keeping all tours from a graph inside the same split keep train/val/test leak-free?
+
+FULL OUTPUT:
+Yes. `masks.append(remaining)` stores a reference to the same NumPy array on every iteration. By the end of a valid tour, only the last city is still `True` in that array. That explains both symptoms. Every saved mask for the tour looks identical, and only the final target passes your check.
+
+Change that line to `masks.append(remaining.copy())`. Your update order is correct: once you mark `current` visited, `target` is still available. The attached `features` function creates a fresh array on each call, so `inputs.append(record)` is fine. To catch this bug in a test, check **after the loop** that each saved mask is `True` at its paired target.
+
+Yes on the split, too. With 32 independently generated graphs, assigning 24/4/4 **by graph** and keeping both starts and every derived example in that graph’s split prevents leakage through shared graphs. The two tours from one graph can overlap heavily. That’s fine within a split. Your test set still represents **four independent graphs**, each evaluated from two starts.
+
+One count to check: your loop currently saves **99 examples per 100-city tour**, including the forced last move. If you skip saving when only one city remains, you’ll get **98 per tour**, or **4,704 train, 784 validation, and 784 test examples**.
+
+HOW WE USED IT:
+- Adopted: Fixed the mask aliasing bug by changing masks.append(remaining) to masks.append(remaining.copy()) and ran a post-loop check confirming every saved mask is True at its target index.
+- Adapted / Changed: Kept 99 step records per tour (2 tours per graph -> 4,752 train / 792 val / 792 test records) instead of filtering to 98/tour so the pipeline stays compact and covers the single-candidate case tested later.
+- Verified: Ran Phase 3 verification: [4752, 792, 792] records with 100% valid unvisited target labels across all three splits.
+
+------------------------------------------------------------------------
+Entry 07 | Phase 4 | Chat 4 (Turn 1) | Member: Upeksha Karunarathna (27108826) | Date: 2026-12-12
+Tool: ChatGPT | Categories: A8 | Attached: Slide 11 - Multilayer Perceptron.pdf
+------------------------------------------------------------------------
+PROMPT:
+I attached our lecture slide (Slide 11) on MLPs. For our routing task, instead of binary sigmoid output, we score candidate cities with a small shared dense network (6 -> 16 -> 1) and apply a masked softmax over only the unvisited cities.
+
+Before I write model.py in pure NumPy, could you check two math things (no need for full code):
+1. If I mask visited cities with -np.inf and subtract the row max before exp, is that numerically safe as long as every row has at least one unmasked candidate and all unmasked logits are finite? And does the cross-entropy gradient still simplify to (probs - one_hot) / B with zero gradient on masked positions?
+2. Can you write the standard per-step update equations for SGD, SGD with Momentum, Adam, RMSprop, and AdaGrad side by side? Mainly want to double check whether epsilon goes outside sqrt(v).
+
+FULL OUTPUT:
+### 1. Masked softmax and cross-entropy
+
+Yes. Use the shared MLP’s scalar output \(z_j\) as the logit for city \(j\). **Apply the mask first**, take the maximum \(m\) across cities in each row, and set \(s_j=z_j-m\) using the masked logits. Under your assumptions, \(m\) is finite, every \(e^{s_j}\) is at most 1, at least one equals 1, and every visited city contributes exactly 0. This prevents exponential overflow and guarantees a positive denominator. For `float16` inputs, do the subtraction and sum in at least `float32`.
+
+**The gradient is `(probs - one_hot) / B`** when the loss is the mean over \(B\) rows and each target city is unvisited. At every masked position, both the probability and the target entry are zero. As a sanity check, a row with just one unvisited city has probability 1 on that city, loss 0, and zero gradient throughout.
+
+For the **loss itself**, compute it from the shifted logits using the target index \(y\):
+\[
+\ell=\log\!\left(\sum_j e^{s_j}\right)-s_y.
+\]
+This stays usable when a tiny target probability underflows to zero and avoids the `0 * -inf` that can arise from multiplying a full one-hot vector by masked log-probabilities.
+
+### 2. Per-step optimizer updates
+
+Let \(g_t=\nabla_\theta L_t(\theta_{t-1})\) be the batch-mean gradient and \(\eta\) the learning rate. Start at \(t=1\) with zero-initialized optimizer state. Squares, square roots, and divisions are elementwise.
+
+| Optimizer | State update | Parameter update |
+|---|---|---|
+| SGD | — | \(\theta_t=\theta_{t-1}-\eta g_t\) |
+| SGD with momentum | \(u_t=\mu u_{t-1}+g_t\) | \(\theta_t=\theta_{t-1}-\eta u_t\) |
+| Adam | \(m_t=\beta_1m_{t-1}+(1-\beta_1)g_t\) <br> \(v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2\) <br> \(\hat m_t=m_t/(1-\beta_1^t),\quad \hat v_t=v_t/(1-\beta_2^t)\) | \(\displaystyle\theta_t=\theta_{t-1}-\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}\) |
+| RMSprop (uncentered) | \(v_t=\rho v_{t-1}+(1-\rho)g_t^2\) | \(\displaystyle\theta_t=\theta_{t-1}-\eta\frac{g_t}{\sqrt{v_t}+\epsilon}\) |
+| AdaGrad | \(a_t=a_{t-1}+g_t^2\) | \(\displaystyle\theta_t=\theta_{t-1}-\eta\frac{g_t}{\sqrt{a_t}+\epsilon}\) |
+
+**Yes, \(\epsilon\) goes outside the square root in all three adaptive updates shown.** That matches the original bias-corrected Adam equation and PyTorch’s RMSprop and AdaGrad equations. Some RMSprop implementations use \(\sqrt{v_t+\epsilon}\). Placement matters most near zero, where the denominator approaches \(\epsilon\) in the outside form and \(\sqrt{\epsilon}\) in the inside form. [arxiv.org](https://arxiv.org/pdf/1412.6980?utm_source=chatgpt.com)
+
+HOW WE USED IT:
+- Adopted: Applied -np.inf masking before row-max subtraction in float64 masked softmax, used (probs - one_hot) / B for the batch-mean gradient, and placed eps=1e-8 outside sqrt(v) across Adam, RMSprop, and AdaGrad.
+- Adapted / Changed: Kept probability-based cross-entropy with a 1e-30 floor in MLP.loss() rather than returning shifted logits for log-sum-exp, keeping forward() focused on returning (probs, hidden).
+- Verified: Checked parameter shapes (W1: 6x16, b1: 16, W2: 16x1, b2: 1 = 129 float64 params) and confirmed zero probability on masked entries.
+
+------------------------------------------------------------------------
+Entry 08 | Phase 4 | Chat 4 (Turn 2) | Member: Upeksha Karunarathna (27108826) | Date: 2026-12-12
+Tool: ChatGPT | Categories: A7, A8 | Attached: (same thread)
+------------------------------------------------------------------------
+PROMPT:
+Quick NumPy shape bug while coding MLP.gradients():
+
+In forward(), inputs has shape (B, N, 6), hidden is (B, N, 16), and probs is (B, N). When I compute error = (probs - one_hot) / B, it's (B, N), so doing hidden.T @ error throws a matmul dimension mismatch.
+
+What's the cleanest vectorized way to flatten the batch and candidate dimensions so grad_w1 comes out (6, 16), grad_b1 (16,), grad_w2 (16, 1), and grad_b2 (1,) without looping over each candidate city?
+
+FULL OUTPUT:
+Treat each `(batch, city)` pair as one row for the dense-layer backward pass. `hidden.T` reverses all three axes, so **reshape first, then transpose**. Keep `error` as a column to preserve the output dimension of size 1.
+
+```python
+x = inputs.reshape(-1, 6)                     # (B*N, 6)
+h = hidden.reshape(-1, 16)                    # (B*N, 16)
+d2 = ((probs - one_hot) / B).reshape(-1, 1)   # (B*N, 1)
+
+grad_w2 = h.T @ d2                            # (16, 1)
+grad_b2 = d2.sum(axis=0)                      # (1,)
+
+d1 = (d2 @ w2.T) * (h > 0)                   # (B*N, 16), for ReLU
+grad_w1 = x.T @ d1                            # (6, 16)
+grad_b1 = d1.sum(axis=0)                      # (16,)
+```
+
+This assumes `w2.shape == (16, 1)` and `hidden` contains post-ReLU activations. For another activation, replace `(h > 0)` with its derivative. The `/ B` in `d2` already averages the loss gradient, so use **sums** when accumulating parameter gradients.
+
+One routing-specific sanity check: `grad_b2` should be zero up to roundoff. The shared output bias adds the same scalar to every candidate logit, so it cancels in each row’s softmax.
+
+HOW WE USED IT:
+- Adopted: Flattened (B, N, ...) activations and inputs to (-1, ...) with error.reshape(-1, 1) / len(labels) before matrix multiplication in MLP.gradients() so all four parameter gradients match parameter shapes without Python loops.
+- Adapted / Changed: Used hidden.shape[-1] and inputs.shape[-1] dynamically in reshape(-1, ...) instead of hardcoding 16 and 6 so the configurable hidden size stays supported.
+- Verified: Verified all four gradient shapes ((6, 16), (16,), (16, 1), (1,)) and confirmed grad_b2 stays ~0 up to floating-point roundoff.
+
+------------------------------------------------------------------------
+Entry 09 | Phase 4 | Chat 4 (Turn 3) | Member: Upeksha Karunarathna (27108826) | Date: 2026-12-12
+Tool: ChatGPT | Categories: A6 | Attached: model.py (Phase 4)
+------------------------------------------------------------------------
+PROMPT:
+Thanks, that helped. I finished writing MLP and Optimizer in the attached model.py (pure NumPy float64).
+
+Could you review my forward pass, backprop, and the five optimizer updates for any subtle bugs, shape issues, or edge cases (like empty masks or log clipping)? Please don't rewrite the file - just tell me if anything looks off.
+
+FULL OUTPUT:
+The forward pass, backprop shapes, and all five optimizer equations look correct for a nonempty batch with finite inputs and valid, unmasked targets. I checked all four parameter gradients against central finite differences on a masked batch. The largest absolute difference was \(1.2\times10^{-10}\). The two issues I’d fix are the loss floor and target validation.
+
+| Lines | Finding |
+|---|---|
+| 30–40 | **The reported loss and gradient disagree for very unlikely targets.** Once the target probability falls below `1e-30`, the reported per-row loss stays at about `69.08`, while backprop still computes the gradient of ordinary cross-entropy. Compute the loss from the shifted logits as `log(sum(exp(shifted))) - shifted[target]`. This also handles a valid target whose probability underflows to zero. |
+| 32, 38–40 | **A masked target silently gets a logit error of `-1/B`.** Its probability is zero, but line 39 still subtracts one, so the unavailable city contributes a spurious parameter gradient. Require integer `labels` of shape `(B,)`, check `0 <= labels < N`, then check `mask[np.arange(B), labels].all()`. The bounds check matters because NumPy accepts `-1` as the last city. |
+| 21–27, 30–40 | **The empty-mask check works for an all-false row.** An empty *batch* (`B == 0`) passes `.all()` and produces a `NaN` mean loss. Also, a mask of shape `(B, 1)` can silently broadcast across all cities. If callers can supply either case, check `B > 0` and require a boolean mask of shape `(B, N)`. |
+| 18–27, 45–49 | **Masked padding still needs finite features.** `np.where` can hide a padded city’s `NaN` logit in the forward pass, but the backward matrix products can still encounter `NaN * 0`. Finite padding such as zeros avoids this. |
+
+**Optimizers (lines 80–106):** All five matched independent three-step numerical checks. Adam advances its timestep once per batch update and bias-corrects both moments. Adam, RMSprop, and AdaGrad all place `eps` outside the square root, consistent with your chosen convention. The one interface edge case is `zip(params, grads)` silently skipping trailing entries if the lists differ in length. `MLP.gradients()` returns the correct four arrays in order, so that issue only arises if another caller supplies mismatched lists.
+
+HOW WE USED IT:
+- Adopted: Confirmed our forward pass, backprop, and all five optimizer rules match numerical checks, ensured routing.features() pads unavailable cities with finite zeros (no NaN * 0 in backprop), and relied on dataset.py's unmasked integer labels.
+- Adapted / Changed: Kept the compact 1e-30 floor in MLP.loss() and direct zip(params, grads) inside Optimizer.update() for readability, documenting the clipping floor assumption for the report and scheduling our own finite-difference and empty-mask tests in Phase 8.
+- Verified: Ran Phase 4 check: all 5 optimizers update cleanly on synthetic batches, 129 float64 params, and predict_route() produces a valid 100-city closed tour on the target matrix.
+
+------------------------------------------------------------------------
+Entry 10 | Phase 5 | Chat 5 (Turn 1) | Member: Dhananjaya Thennakoon (27108839) | Date: 2026-12-13
+Tool: ChatGPT | Categories: A7, A8 | Attached: dataset.py (Phase 3), model.py (Phase 4)
+------------------------------------------------------------------------
+PROMPT:
+Attached our dataset.py and model.py. I'm writing the training benchmark in main.py to compare all 5 optimizers fairly (same epochs, batch size, lr=0.01, paired seeds with identical initial weights and batch order).
+
+Problem I noticed while testing locally: because our NumPy MLP is tiny, the ms/epoch times jump all over the place from run to run. Could you show a short example snippet of:
+- setting OpenBLAS/OMP/MKL env vars to 1 thread before importing numpy to reduce timing noise
+- rotating which optimizer runs first on each seed (and timing only the batch updates, not validation)
+- grabbing a quick nearest-neighbor test accuracy baseline straight from candidate feature 0
+
+FULL OUTPUT:
+Put the thread settings at the top of `main.py` and run it in a fresh Python process. Both `dataset.py` and `model.py` import NumPy, so their imports need to come after the settings too.
+
+```python
+import os
+
+for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[var] = "1"
+
+from time import perf_counter_ns
+
+import numpy as np
+from dataset import make_data
+from model import MLP, Optimizer
+
+epochs, batch_size = 10, 64  # Example values shared by all five optimizers
+(x, mask, y), (x_val, mask_val, y_val), (x_test, mask_test, y_test) = make_data()
+
+# Assumes feature 0 increases with distance from the current city.
+distances = np.where(mask_test, x_test[:, :, 0], np.inf)
+nn_pred = distances.argmin(axis=1)
+print(f"Nearest-neighbor test decision accuracy: {(nn_pred == y_test).mean():.2%}")
+
+names = Optimizer.names
+for run, seed in enumerate(range(5)):
+    rng = np.random.default_rng(seed)
+    orders = [rng.permutation(len(y)) for _ in range(epochs)]
+    shift = run % len(names)
+
+    for name in names[shift:] + names[:shift]:
+        model = MLP(seed)  # Identical starting weights within this seed
+        opt = Optimizer(name, model.params, lr=0.01)
+        epoch_ms = []
+
+        for order in orders:
+            elapsed_ns = 0
+            for start in range(0, len(y), batch_size):
+                idx = order[start:start + batch_size]
+                xb, mb, yb = x[idx], mask[idx], y[idx]
+
+                t0 = perf_counter_ns()
+                _, grads = model.gradients(xb, mb, yb)
+                opt.update(model.params, grads)
+                elapsed_ns += perf_counter_ns() - t0
+
+            epoch_ms.append(elapsed_ns / 1e6)
+            probs, _ = model.forward(x_val, mask_val)
+            val_acc = (probs.argmax(axis=1) == y_val).mean()
+
+        print(f"{seed=} {name:8s}  median {np.median(epoch_ms):.2f} ms/epoch"
+              f"  final val accuracy {val_acc:.2%}")
+```
+
+Across five seeds, every optimizer runs first exactly once. Each optimizer replays the same epoch permutations for its seed, and the timer covers gradient computation and parameter updates only.
+
+The baseline measures **next-city agreement with the reference tour**. Masking before `argmin` keeps visited cities out of the prediction. The feature definition lives in `routing.py`, which wasn’t attached, so the baseline assumes smaller feature-0 values mean nearer cities.
+
+HOW WE USED IT:
+- Adopted: Set OPENBLAS_NUM_THREADS, OMP_NUM_THREADS, and MKL_NUM_THREADS to '1' before importing NumPy/dataset/model, rotated optimizer execution order per seed, timed only training mini-batches (excluding validation), and computed nearest-neighbor test agreement directly from masked candidate feature 0.
+- Adapted / Changed: Used our locked protocol (SEEDS=(11, 22, 33), EPOCHS=15, BATCH=64, LR=0.01) with per-epoch time.perf_counter() around the batch loop instead of summing perf_counter_ns() per batch, derived the batch shuffle RNG from seed + 1000 inside train(), and verified in routing.py that feature 0 is normalized distance from the current city.
+- Verified: Ran main.py (Phase 5): all 15 runs (225 epoch rows, 15 test rows) completed cleanly with identical initial weights/batch order per seed and 84.97% nearest-neighbor test agreement.
+
+------------------------------------------------------------------------
+Entry 11 | Phase 6 | Chat 6 (Turn 1) | Member: Thamith Munasinghe (27108832) | Date: 2026-12-13
+Tool: ChatGPT | Categories: A7, A8 | Attached: routing.py (Phase 4)
+------------------------------------------------------------------------
+PROMPT:
+Attached our routing.py. As a separate verification script (exact.py), I want to use scipy.optimize.milp to find the exact optimal tour on our 100-city symmetric distance matrix so we know our true optimality gap.
+
+I haven't used scipy.optimize.milp with sparse constraints before. Could you show a short syntax example of just the basic degree-2 relaxation (binary variables for unordered edges i < j, sparse lil_matrix + LinearConstraint, and a time limit)? No subtour cuts yet - just want to get the base solver running first.
+
+FULL OUTPUT:
+Place exact.py[exact.py](sandbox:/workspace/scratch/cfbbc42a11e9/exact.py) beside `routing.py` and run `python exact.py`. It imports your `load_distances()` function and sets a 60-second time limit.
+
+The sparse model has one row per city and one column per unordered edge. For 100 cities, that gives 100 rows and 4,950 columns. Each edge contributes a `1` to the rows for its two endpoints.
+
+```python
+i, j = np.triu_indices(len(dist), k=1)  # Only edges with i < j
+degree = lil_matrix((len(dist), len(i)), dtype=float)
+for k, (u, v) in enumerate(zip(i, j)):
+    degree[u, k] = 1
+    degree[v, k] = 1
+
+result = milp(
+    c=dist[i, j],
+    integrality=np.ones(len(i), dtype=int),
+    bounds=Bounds(0, 1),
+    constraints=LinearConstraint(degree.tocsc(), 2, 2),
+    options={"time_limit": 60.0, "mip_rel_gap": 0.0},
+)
+```
+
+`LinearConstraint(..., 2, 2)` requires exactly two selected edges at each city. Those edges can form several disjoint cycles. **If the solver proves optimality and the selected edges form one cycle, you have the exact optimal tour.** If the time limit expires, use `result.mip_dual_bound` when available as a TSP lower bound. `result.fun` is the cost of the best degree-2 solution found.
+
+I tested the script on a synthetic 100-city matrix. The attachment included the loader only, so the result for your matrix is still unverified.
+
+HOW WE USED IT:
+- Adopted: Imported load_distances() from routing.py, enumerated all 4,950 unordered edges with np.triu_indices(n, 1), built the degree-2 constraints in scipy.sparse.lil_matrix with LinearConstraint(..., 2, 2) and Bounds(0, 1), and read result.mip_dual_bound as the lower bound.
+- Adapted / Changed: Built each city's incident-edge row with vectorized boolean masks ((first == city) | (second == city)), converted via .tocsr() instead of .tocsc(), and used a 45-second overall budget instead of 60 seconds.
+- Verified: Ran the degree-2 relaxation on the 100-city CSV: solved cleanly with status == 0 and returned 19 disconnected cycles at lower bound 753.93.
+
+------------------------------------------------------------------------
+Entry 12 | Phase 6 | Chat 6 (Turn 2) | Member: Thamith Munasinghe (27108832) | Date: 2026-12-13
+Tool: ChatGPT | Categories: A8, A7 | Attached: (same thread)
+------------------------------------------------------------------------
+PROMPT:
+Got the degree-2 relaxation running and it solved super fast with status == 0, but when I traced the selected edges I got a bunch of separate small loops instead of one 100-city tour.
+
+Could you show the standard pattern for finding connected cycles and adding subtour elimination cuts (edges inside each cycle <= |S| - 1) in a loop until there's only 1 cycle left? Also, once status == 0 gives a single connected tour with mip_rel_gap=0.0, does that certify global optimality (within solver tolerance), and can the number of cut rounds or solve time change on different machines?
+
+FULL OUTPUT:
+**Yes.** With `mip_rel_gap=0.0`, if a solve returns `status == 0` and its selected edges form one cycle through all 100 cities, that tour is globally optimal within solver tolerances. Every Hamiltonian tour satisfies every subtour cut you added, so the solved model’s optimum is a lower bound on the TSP optimum. The connected tour attains that bound. You can stop there. [SciPy v1.18.0 Manual](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html?utm_source=chatgpt.com)
+
+exact.py[exact.py](sandbox:/workspace/scratch/cfbbc42a11e9/exact.py) contains the runnable loop. Its `selected_cycles` helper selects edges with `x > 0.5`, checks that each city has two neighbors, then walks each cycle starting from an unvisited city. The core loop is:
+
+```python
+while True:
+    result = solve_model(cost, constraints, time_limit)
+    if result.status != 0:
+        raise RuntimeError(result.message)
+
+    cycles = selected_cycles(n, i, j, result.x)
+    if len(cycles) == 1:
+        return cycles[0]  # Cities in tour order
+
+    cuts = lil_matrix((len(cycles), len(i)), dtype=float)
+    for row, cycle in enumerate(cycles):
+        inside = np.zeros(n, dtype=bool)
+        inside[cycle] = True
+        cuts[row, inside[i] & inside[j]] = 1
+
+    upper = [len(cycle) - 1 for cycle in cycles]
+    constraints.append(LinearConstraint(cuts.tocsc(), -np.inf, upper))
+```
+
+The detail to watch is `inside[i] & inside[j]`. It selects **every candidate edge with both endpoints in the component**. That rules out any closed cycle on the same set of cities, even if a later solve orders them differently. Appending the cut block preserves all earlier cuts. [GitHub](https://github.com/joaopedroso/scipbook/blob/master/docs/routing.rst?utm_source=chatgpt.com)
+
+**Runtime and cut-round count can both vary.** A faster machine can finish the same rounds sooner. The round count can also change if a different solver build or numerical tie-break selects a different equally optimal cycle cover, because that cover determines the next cuts. The script’s 60-second limit applies **per solve**. If a solve hits that limit, the script stops without claiming optimality. [SciPy v1.18.0 Manual](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html?utm_source=chatgpt.com)
+
+On a synthetic 100-city matrix, I observed **20 cycles → 5 cycles → 1 tour** in three solves. I also checked five small instances against exhaustive enumeration. The attached script referenced a separate distance CSV, so your instance’s optimum and round count remain unverified.
+
+HOW WE USED IT:
+- Adopted: Added degree-2 cycle extraction (checking every city has degree 2 and walking each disjoint cycle) and iterative subtour elimination cuts over all edges with both endpoints inside each cycle (<= |S| - 1) with mip_rel_gap=0.0 until a single 100-city cycle is found.
+- Adapted / Changed: Replaced the per-solve 60s timer and RuntimeError with a single overall 45-second wall-clock budget returning (route, bound, proven), tracked the strongest finite mip_dual_bound across rounds, combined degree rows and accumulated cuts into one CSR LinearConstraint using np.isin(first, group) & np.isin(second, group), and saved the closed tour to results/exact_route.csv.
+- Verified: Ran exact.py on the 100-city matrix: 6 cut rounds (19 -> 9 -> 5 -> 3 -> 6 -> 1 cycles) certified exact tour 793.55 | bound: 793.55 | proven: True with 101 closed route rows.
+
+------------------------------------------------------------------------
+Entry 13 | Phase 7 | Chat 7 (Turn 1) | Member: Savina Methmica (27108843) | Date: 2026-12-13
+Tool: ChatGPT | Categories: A7, A10 | Attached: main.py (Phase 5), routing.py (Phase 4)
+------------------------------------------------------------------------
+PROMPT:
+Attached our main.py and routing.py. I'm finishing up the plotting, unseen 100-city route evaluation (all 100 starts, raw + 2-opt), and our 100,000-record repeated inference timer.
+
+Two quick questions:
+1. What's a clean Matplotlib snippet for plotting mean train/val curves with +/- 1 SD shaded bands across our 3 seeds?
+2. Any advice on how to lay out the printed summary tables so the 3-seed training metrics and the single-seed (seed 11) route evaluation numbers don't get confused with each other?
+
+FULL OUTPUT:
+### 1. Plot train and validation loss across seeds
+
+Your `history` already has both curves in `loss` and `val_loss`. The `accuracy` field is validation agreement, so loss is the metric you can plot for both splits. This snippet takes the `history` list from `main()` and makes one panel per optimizer using a shared y-axis.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+
+def plot_losses(history):
+    names = sorted({row["optimizer"] for row in history})
+    epochs = np.arange(1, EPOCHS + 1)
+    rows = {(r["optimizer"], r["seed"], r["epoch"]): r for r in history}
+
+    fig, axes = plt.subplots(
+        1, len(names), figsize=(4 * len(names), 3.4),
+        sharey=True, squeeze=False, constrained_layout=True,
+    )
+    for ax, name in zip(axes[0], names):
+        for key, label in [("loss", "Train"), ("val_loss", "Validation")]:
+            values = np.array([
+                [rows[name, seed, epoch][key] for epoch in epochs]
+                for seed in SEEDS
+            ])
+            mean = values.mean(axis=0)
+            sd = values.std(axis=0, ddof=1)
+            line, = ax.plot(epochs, mean, label=label)
+            ax.fill_between(epochs, mean - sd, mean + sd,
+                            color=line.get_color(), alpha=0.18)
+
+        ax.set(title=name, xlabel="Epoch")
+
+    axes[0, 0].set_ylabel("Loss")
+    axes[0, 0].legend()
+    fig.suptitle("Mean loss ± 1 sample SD across seeds 11, 22, 33")
+    return fig
+```
+
+Call `plot_losses(history).savefig(RESULTS / "loss_curves.png", dpi=180)` after the training loops. Looking up rows by optimizer, seed, and epoch keeps the curves aligned even though `main()` rotates optimizer order.
+
+### 2. Put the unit of comparison in each table heading
+
+**Training and held-out test metrics — mean ± sample SD across seeds 11, 22, 33**
+
+| Optimizer | Final train loss | Final val loss | Test agreement (%) | Training time (s) |
+|---|---:|---:|---:|---:|
+| Each optimizer | mean ± SD | mean ± SD | mean ± SD | mean ± SD |
+
+Use one value per seed for each column. For training time, sum `seconds` over the 15 epochs **within each run**, then compute the mean and SD of the three totals. That matches the training-loop timing in your code.
+
+**Unseen 100-city instance — seed 11 models, all 100 starting cities, closed-tour length**
+
+| Method | Raw mean over starts | 2-opt mean over starts | Raw best | 2-opt best |
+|---|---:|---:|---:|---:|
+| Each optimizer’s MLP | … | … | … | … |
+| Nearest neighbor | … | … | … | … |
+
+Apply 2-opt to the raw tour from the **same method and start** before summarizing. If you include SD here, label it **SD across starts**. One implementation detail matters for this table: `main()` currently discards the model returned by `train()`. Keep that model when `seed == 11`, or evaluate its routes inside that branch.
+
+Give the timer its own heading, **Repeated inference — 100,000 records per repeat**, with columns for model, repeat count, mean ± SD seconds across repeats, and records/s. That makes each source of variation explicit wherever a reader sees `±`.
+
+HOW WE USED IT:
+- Adopted: Retained each optimizer's trained model when seed == SEEDS[0] (seed 11) for route evaluation and inference timing, plotted mean +/- 1 SD shaded bands across seeds in Matplotlib directly from in-memory history without pandas, and gave the 3-seed training benchmark, seed-11 100-start route comparison, and 100,000-record repeated inference timer separate headings and tables.
+- Adapted / Changed: Used NumPy's population SD (np.std with ddof=0, explicitly labeled 'mean +/- population SD across 3 seeds') instead of sample SD (ddof=1), plotted all five optimizers overlaid on separate metric charts (accuracy.png, loss.png, seconds.png, and side-by-side comparison.png at 160 dpi) rather than one loss-only 5-panel figure, and reported ms/epoch plus single-pass 100,000-record inference seconds.
+- Verified: Ran main.py (Phase 7): generated 4 PNG charts, 5 CSV tables, 100k inference timing, and both formatted summary tables cleanly.
+
+------------------------------------------------------------------------
+Entry 14 | Phase 7 | Chat 7 (Turn 2) | Member: Savina Methmica (27108843) | Date: 2026-12-13
+Tool: ChatGPT | Categories: A10 | Attached: P7_tables.png (cropped terminal output)
+------------------------------------------------------------------------
+PROMPT:
+Finished wiring everything in and ran main.py on our unseen 100-city matrix - attached are the two summary tables it printed.
+
+Quick sanity check before we put these in the report: Nearest Neighbor actually gets slightly higher single-step test accuracy than our MLPs, yet when we roll out full tours across all 100 starting cities, the Momentum/Adam/RMSprop MLPs beat Nearest Neighbor on raw tour length by around 9.5%.
+
+Is that normal or does it look like a bug? And if it's normal, what should we be careful not to over-claim when explaining it in our report?
+
+FULL OUTPUT:
+Yes, that ranking is plausible. Single-step test accuracy measures how often a method picks the reference city. Raw tour length measures the total distance traveled when the method makes all its own choices, including the return to the start. A disagreement counts as one error whether it costs almost nothing or leads to a long detour. Once two methods choose different cities, they also face different decisions for the rest of the tour. The ranking alone gives no reason to suspect a bug.
+I’d put the raw and 2-opt results in the same paragraph, because the ranking reverses. For example:
+Nearest neighbor had the highest agreement with the reference decisions on the test set (84.97%). On one unseen 100-city instance, the seed-11 Momentum, Adam, and RMSprop models produced raw tours that were 9.39–9.55% shorter than nearest neighbor’s on average across all 100 starting cities. After applying 2-opt to every method, nearest neighbor had the shortest mean tour (823.55, versus 830.99–832.62 for those three models).
+Three details keep that claim precise:
+- The gain is a reduction in mean tour length. For RMSprop, \(100(1015.79-918.81)/1015.79=9.55\%\). The table doesn’t tell you how often RMSprop won start by start.
+- The 100 starts cover one matrix. They exhaust the choice of starting city for that instance. The three-seed variation in the training table applies only to those training metrics. A claim about route gains across training seeds or new instances would require evaluating those too.
+- Keep the mechanism open. The results show that higher reference agreement can coexist with longer raw tours. They don’t establish that the MLP learned to plan ahead or that a particular optimizer caused the gain.
+For a quick implementation check, verify for every method and start that the tour starts at the requested city, visits each city exactly once, includes the closing edge in its reported length, and has a 2-opt length no greater than its own raw length within numerical tolerance. Those checks test the rollout more directly than the accuracy ranking does.
+
+HOW WE USED IT:
+- Adopted: Confirmed the divergence between single-step test agreement (NN 84.97% vs Momentum/Adam/RMSprop 83.54-83.71%) and raw full-tour rollout distance (NN 1015.79 vs 918.81-920.43, +9.39-9.55% mean reduction) is expected, and kept raw and post-2-opt rankings (NN 823.55 vs 830.99-832.62) paired together with non-causal, single-instance, seed-11 caveats.
+- Adapted / Changed: Kept our exact in-loop rollout assertions in route_results() (valid(raw, n), valid(improved, n), and improved_cost <= raw_cost + 1e-7) and carried the three precision caveats directly into our Report Sections 4-5 drafting notes.
+- Verified: Double-checked all 100 starting cities across all 6 methods (valid True, 2-opt never degrades raw length, and RMSprop raw gain = 100 * (1015.79 - 918.81) / 1015.79 = 9.55%).
+
+------------------------------------------------------------------------
+Entry 15 | Phase 8 | Chat 8 (Turn 1) | Member: Mahiru Welikala (27108833) | Date: 2026-12-14
+Tool: ChatGPT | Categories: A9 | Attached: routing.py, model.py, exact.py (Phase 7)
+------------------------------------------------------------------------
+PROMPT:
+Attached our finished routing.py, model.py, and exact.py. I'm writing our unittest suite (test_project.py) before submission to sanity-check the core math and edge cases.
+
+What are the sharpest unit tests and edge cases you'd recommend covering? I'm already planning:
+- basic distance matrix checks (shape, dtype, symmetry)
+- finite-difference gradient check on our MLP (any gotchas with ReLU kinks?)
+- checking the first couple steps of all 5 optimizers against hand-calculated values
+- brute-force check on a tiny graph for lower_bound, nearest_neighbor, predict_route, and two_opt
+- edge cases like a single remaining candidate or an empty mask
+- a tiny synthetic graph that forces exact.py to add at least one subtour cut
+
+FULL OUTPUT:
+I’d start with two fixtures. The first catches three different routing mistakes with one matrix. The second proves that exact.solve actually adds a subtour constraint. I ran both against your attached code.
+1. A four-city graph with three distinct answers
+D = np.array([
+    [0, 1, 3, 9],
+    [1, 0, 2, 4],
+    [3, 2, 0, 3],
+    [9, 4, 3, 0],
+], dtype=np.float64)
+Call | Expected result | What it catcheslower_bound(D) | 9 | The MST on cities {1, 2, 3} costs 5, and the two cheapest distinct edges from city 0 cost 1 + 3.nearest_neighbor(D, 0) | [0, 1, 2, 3], closed length 15 | The return edge alone costs 9, so omitting it is easy to spot.two_opt(D, [0, 1, 2, 3]) | [0, 1, 3, 2], closed length 11 | The improving swap uses the closing edge (3, 0). Also assert that the input route is unchanged.Brute-force optimum | 11 | Compute each closed cost independently with sum(D[p[i-1], p[i]] for i in range(len(p))). This keeps a bug in routing.length from contaminating the oracle.
+On other graphs, assert lower_bound <= optimum <= heuristic_cost. For two_opt, the stronger general check is to enumerate legal segment reversals of its returned tour and verify that none improves the cost by more than the implementation’s 1e-8 threshold.
+For predict_route, use a stub forward that always gives the highest-index remaining city probability one. From start 1, expect [1, 3, 2, 0] and exactly three calls with candidate sets {0, 2, 3}, {0, 2}, {0}. That checks the start, mask updates, final singleton decision, and use of the model’s scores without depending on trained weights.
+2. A six-city graph that forces a subtour cut
+D = np.full((6, 6), 10.0)
+D[:3, :3] = D[3:, 3:] = 1.0
+np.fill_diagonal(D, 0.0)
+
+with patch.object(exact, "milp", wraps=exact.milp) as spy:
+    route, bound, proven = exact.solve(D)
+
+self.assertTrue(proven)
+self.assertTrue(routing.valid(route, 6))
+self.assertAlmostEqual(routing.length(D, route), 24.0)
+self.assertAlmostEqual(bound, 24.0)
+rows = [call.kwargs["constraints"].A.shape[0] for call in spy.call_args_list]
+self.assertEqual(rows[0], 6)
+self.assertGreater(max(rows), rows[0])
+The two disconnected triangles cost 6. A connected tour needs at least two crossings and can achieve 2×10 + 4×1 = 24. The constraint-row assertion checks that a cut was added. I observed the row count go from 6 to 8. Several tours cost 24, so asserting a particular city order would make the test brittle.
+3. MLP tests that catch silent math errors
+- Finite differences. Use float64, two batch rows with different masks, valid labels, and central differences with h=1e-6. Choose weights and inputs so at least one hidden unit is active for one eligible city and inactive for another. Check that the ReLU signs stay unchanged under both perturbations, and restore each parameter afterward. Keep selected probabilities comfortably above 1e-30 because loss clips there while gradients uses the unclipped softmax derivative. assert_allclose with rtol=1e-5, atol=1e-7 is a reasonable starting point.
+- Mask isolation. Change only the masked cities’ input features to large finite values. Eligible probabilities, loss, and all four parameter gradients should stay the same. A batch containing one empty row and one valid row should raise ValueError. A singleton-only decision with the correct label should give probability exactly 1, loss 0, and zero gradients.
+- Shared output bias. Changing b2 by +1000 should preserve probabilities to floating-point tolerance and keep them finite. Its analytical gradient should be approximately zero because it shifts every eligible logit equally. Duplicating an entire batch should also preserve both loss and gradients, which checks the mean reduction.
+4. Optimizer values worth pinning down
+Use a sign change on step two. With one float64 parameter initially 1.0, lr=0.1, and gradients +2.0 then -1.0, the expected parameter values are:
+Optimizer | After step 1 | After step 2SGD | 0.800000000 | 0.900000000Momentum | 0.800000000 | 0.720000000Adam | 0.900000001 | 0.873366297RMSprop | 0.683772239 | 0.831214193AdaGrad | 0.900000001 | 0.944721360
+Use atol=1e-8 for these rounded values. Add a second parameter array with a different gradient and assert optimizer.step == 2 after both calls. A one-parameter test alone would miss an Adam implementation that increments the step once per tensor.
+5. Three smaller cases I’d include before submission
+- Feature columns. On the four-city fixture, call features(D, current=1, start=0, remaining=mask_for_2_and_3, distance_scale=1). Rows 2 and 3 should be [2, 3, 3, 3, 5, .5] and [4, 9, 3, 3, 7, .5]. Other rows should be zero. Add a three-candidate case where the nearest and average distances differ to catch swapped columns. An empty feature mask returns an all-zero (n, 6) array, whereas MLP.forward rejects an empty decision.
+- CSV validation. Use temporary CSVs and subTest. Particularly useful cases are swapped row labels with otherwise valid numbers, duplicate labels on both axes, nan, inf, a negative edge, a nonzero diagonal, and a two-city matrix. Include an accepted all-zero three-city matrix to verify that zero off-diagonal distances are legal and scale(D) == 1e-8.
+- Exact-solver termination. solve(D, limit=0) should return (None, 0.0, False) without calling milp. Separately, mock exact.milp returning status=1 with a connected incumbent and a finite dual bound. Assert that solve returns the tour and bound with proven=False. This checks the distinction between finding a tour and proving optimality without relying on a real timeout.
+
+HOW WE USED IT:
+- Adopted: Adopted the exact 6-city two-triangle fixture (internal cost 1, crossing cost 10, optimum 24) to force a subtour cut in exact.solve(), implemented central finite-difference gradient checks across all 4 parameter arrays with mixed masks (including a singleton row), added two-step scalar checks across all 5 optimizers, checked brute-force lower_bound <= optimum <= heuristic cost, and added empty-mask and single-candidate edge-case tests.
+- Adapted / Changed: Kept test_project.py compact with 8 focused unittest methods (no mocking/spy wrappers): tested exact.solve() directly against brute force and cycles(6, edges) on the 6-city fixture, tested brute-force routing on an 8-city slice of our target matrix (dist[:8, :8]) instead of a separate 4-city matrix, used h=1e-5 with places=6 for finite differences, and pinned two-step optimizer checks at our benchmark default lr=0.01 (gradients 2.0 then 3.0) plus a paired initial-weight determinism test across seeds 11, 22, 33.
+- Verified: Ran python -m unittest -v test_project: Ran 8 tests in 0.067s — OK (test_exact_solver logged Cycles: 2 | lower bound: 6.00 -> Cycles: 1 | lower bound: 24.00).
+
+------------------------------------------------------------------------
+Entry 16 | Phase 9 | Chat 9 (Turn 1) | Member: Savina Methmica (27108843) | Date: 2026-12-14
+Tool: ChatGPT | Categories: A10, A8 | Attached: routing.py, model.py, main.py, exact.py (Phase 8)
+------------------------------------------------------------------------
+PROMPT:
+All our code and tests are locked and passing (8/8 unittest OK, exact MILP proved 793.55, and main.py finished). I'm writing the Big-O complexity and critical evaluation sections of our report, and I want to sanity-check our derivations directly against the attached code (don't write the report for me - just tell me if any complexity bound or claim is off):
+
+1. MLP forward/backprop per mini-batch of B decisions over N candidates (d=6 features, H=16 hidden): we got O(B * N * d * H) time and O(B * N * H) activation memory, with per-step optimizer update O(P) where P = 129 (extra state buffers: SGD 0, Momentum 1, RMSprop 1, AdaGrad 1, Adam 2). Does that explain why all five optimizers ran at almost identical ~52-55 ms/epoch?
+2. Full-tour rollout in predict_route(): we initially wrote O(n^2), then noticed features() slices sub = dist[np.ix_(cities, cities)] over the k remaining cities at every step. Does summing k^2 from k=1..n-1 make full-tour rollout actually O(n^3) in our current code (and droppable to O(n^2) with incremental sums/mins)?
+3. For our critical evaluation: we're noting that (a) all five optimizers were compared at a single shared lr=0.01 rather than per-optimizer tuned rates, (b) route rollout used seed 11 only across 100 starts, (c) the 100,000-record check repeats test records rather than solving a 100,000-city TSP, and (d) synthetic Euclidean training vs the unlabeled 100-city matrix could involve distribution shift. Any other major methodological caveat we should include?
+
+FULL OUTPUT:
+1. Your mini-batch bounds, parameter count, and optimizer buffer counts are correct.
+ forward() scores all \(N\) candidate slots before applying the mask. Forward and backprop together take \(\Theta(BNdH)\) time, and the hidden activations and their backpropagation arrays take \(\Theta(BNH)\) space. If you count the gathered input batch as well, add \(\Theta(BNd)\). The parameter count is \(6·16+16+16·1+1=129\). Each update takes \(\Theta(P)\) time. Persistent state occupies 0 parameter-sized buffers for SGD, 1 each for Momentum, RMSprop, and AdaGrad, and 2 for Adam. model(4).py
+The reported 52–55 ms/epoch is consistent with that breakdown. All five methods do the same batch gathering and forward/backprop work, and only the update on 129 scalars differs. The timer covers the mini-batch loop and excludes shuffle generation and validation. It gives no separate update timing, so the small update is a plausible explanation for the narrow spread, rather than a measured attribution. main(2).py
+2. One predict_route() call is \(\Theta(n^3)\) as written. With \(k\) cities remaining, features() copies a \(k\times k\) submatrix and scans it for row minima and sums. Those operations alone cost \(\Theta(\sum_{k=1}^{n-1}k^2)=\Theta(n^3)\). Scoring all \(n\) slots at each step adds \(\Theta(n^2)\) for fixed \(d,H\). This is the bound for one start. Running the raw MLP rollout from all \(n\) starts costs \(\Theta(n^4)\) before 2-opt. routing(8).py
+Qualify the proposed quadratic improvement. Row sums are easy to update by subtracting the removed city’s distance. A cached minimum alone is insufficient when its nearest city is removed, because finding the replacement can require a row scan. One precise claim is \(\Theta(n^2)\) per tour after preprocessing. Sort each city’s other cities by distance once, then advance a pointer past visited cities. Each pointer advances at most \(n-1\) times per tour. Comparison sorting costs \(O(n^2\log n)\) up front and can be shared across all starts.
+3. Your four evaluation caveats are sound. Seed 11 is the training seed of the retained models. The 100 starts exhaust the starting cities on one matrix. The 100,000-record check measures batched inference on precomputed features. Distribution shift is appropriately phrased as a possibility. I’d prioritize three additions:
+- Decision accuracy and tour quality measure different outcomes. Accuracy rewards agreement with one reference next city. Another choice can yield an equally short tour, and an early rollout choice changes every subsequent decision. Tour length is the direct measure of routing performance.
+- Attribute the best tour to the whole procedure. best_route.csv selects the shortest tour after 2-opt across all starts and methods, including nearest neighbor. Use raw_mean to compare constructors and improved_mean to compare constructors followed by 2-opt. For a tour of length \(L\), the gap to your reported MILP optimum is \(100(L/793.55-1)\%\). The gap printed by main.py uses the one-tree lower bound and can be larger. main(2).py · exact(3).py
+- The three training seeds share one dataset split. make_data() is called once, so the reported SD captures initialization and shuffle variation on that split. One detail worth verifying in the unattached dataset.py is whether entire TSP instances stay together when splitting. If decisions from the same instance cross splits, test agreement can overstate generalization to new instances.
+
+HOW WE USED IT:
+- Adopted: Verified our Theta(B N d H) training time, Theta(B N H) + Theta(B N d) activation/batch memory, P=129 parameter count, optimizer state buffer counts (0/1/1/1/2), and Theta(n^3) single-start / Theta(n^4) all-starts rollout complexity. Refined the proposed O(n^2) optimization note to specify O(n^2 log n) pre-sorted neighbor lists with monotone pointers rather than naive cached minima, and added the shared-split SD caveat and exact-MILP vs. 1-tree optimality-gap distinction (0.77% vs. 13.39% for 799.65).
+- Adapted / Changed: Confirmed in dataset.py (which was not attached) that make_data() splits strictly by whole synthetic graph (24/4/4 independent Euclidean instances, seed 2026) so no instance crosses splits, and phrased the 52-55 ms/epoch timing spread as consistent with the 129-parameter update size rather than claiming separate update profiling.
+- Verified: Cross-checked all Big-O bounds, parameter counts, and gap formulas (100 * (799.65 / 793.55 - 1) = 0.77%, 100 * (799.65 / 705.23 - 1) = 13.39%) against routing.py, dataset.py, model.py, main.py, exact.py, and results/run.txt for the final report.
+------------------------------------------------------------------------
+Entry 17 | Phase 9 | Chat 10 (Turn 1) | Member: Savina Methmica (27108843) | Date: 2026-12-14
+Tool: ChatGPT | Categories: A2, A5, A10, A11 | Attached: PUSL2099_Routing_System.zip, images.zip, AI_use_log.txt, Coursework Front cover sheet.docx, Student Declaration of AI Tool use in this Assessment (1).docx
+------------------------------------------------------------------------
+PROMPT:
+Hey, all our code, tests, and final Windows runs are finally done and verified, so we're ready to put our PUSL2099 coursework report together.
+
+I've attached everything we have:
+- PUSL2099_Routing_System.zip (our final 6 Python files, data CSV, and the verified Windows results/ folder)
+- images.zip (our 4 PowerShell screenshots from that run)
+- AI_use_log.txt (all 16 dev prompts and outputs from the team)
+- Coursework Front cover sheet.docx and Student Declaration of AI Tool use in this Assessment (1).docx (the two official uni templates)
+
+Can you help us put all of this together into a clean, minimal Word + PDF report (PUSL2099_Project_Report.docx and .pdf)? We want it to read like a sharp technical report with no filler—just our actual work, code, and numbers laid out properly.
+
+Here's what needs to go in:
+- Page 1: Fill in the official cover sheet (Savina Methmica, 27108843, PUSL2099, Algorithms for Machine Learning, PUSL2099 coursework, deadline 14/12/2026, Mr. Anton Jayakody, BSc (Hons) Artificial Intelligence, plus all 6 group members from AI_use_log.txt).
+- Main report (10 sections): Problem setup, algorithm choices, synthetic dataset & 6 features, shared 6->16->1 MLP math, the 5 optimizers, experimental setup & AI usage, results & convergence, unseen 100-city route evaluation & exact MILP check, Big-O time/space complexity, and critical evaluation/conclusion, plus Harvard references.
+- Key points from our results to make sure are accurate: pull every number straight from our Windows results/ CSVs; clearly explain why NN leads single-step test agreement (84.97%) while RMSprop/Momentum/Adam beat it by ~9.4-9.55% on raw 100-start tours (RMSprop 918.81 vs NN 1015.79), and then NN + 2-opt wins again after local search (823.55 mean, 799.65 best). Also keep the exact MILP optimum (793.55 -> 0.77% true gap vs 13.39% against the 705.23 1-tree bound), our Big-O bounds (Theta(BNdH), Theta(n^3) rollout, P=129), and our caveats (shared lr=0.01, seed-11 rollout only, 100k check is repeated test records not 100k cities, and possible synthetic-to-target shift).
+- Charts: Re-plot the 3 epoch curves (validation agreement, training loss, and training time per epoch with ±1 population SD bands) cleanly at 300 DPI from results/history.csv, plus a simple architecture diagram.
+- Appendices & end form: Appendix A with all 6 source files as clean monospace text, Appendix B with our real PowerShell screenshots from images.zip + the certified 100-city route order, Appendix C with our verbatim AI_use_log.txt, and the filled 2-page AI Declaration form at the very end.
+
+[Follow-up clarification in same turn on cover-sheet translation software question:]
+No translation software used — keep "I have not used translation software." and leave the software name blank since we declare ChatGPT on the official AI Declaration form at the end.
+
+FULL OUTPUT:
+Completed the **48-page coursework report** in both formats.
+
+- [PUSL2099_Project_Report.docx](sandbox:/workspace/scratch/2a07363d45d6/PUSL2099_Project_Report.docx)
+- [PUSL2099_Project_Report.pdf](sandbox:/workspace/scratch/2a07363d45d6/PUSL2099_Project_Report.pdf)
+
+Both include the official cover sheet, all ten technical sections, Harvard references, 300 DPI charts, architecture diagram, complete source code, original screenshots, certified route order, verbatim AI log and two-page declaration.
+
+I verified the reported results, including the **793.55 optimum, 0.77% true gap and 13.39% lower-bound gap**.
+
+**Before submission:** Review the AI declaration, which includes A4 and P1 for research and report preparation alongside the six development categories. The group signature and personal confirmation boxes remain blank for you to complete.
+
+HOW WE USED IT:
+- Adopted: Used the 10-section report structure, 300 DPI charts generated from our verified Windows CSVs, clean monospace Appendix A code layout, and official university template integration.
+- Adapted / Changed: Rejected ChatGPT's suggestion to tick A4 and P1 on the AI Declaration (since all research sources, code, experiments, and verification are our group's work under Assisted Work A2-A3, A5-A11) and requested layout, color, screenshot, equation-bracket, and GitHub-link fixes in Turn 2.
+- Verified: Audited all tables, timings, and gaps (793.55 MILP optimum, 799.65 NN+2-opt, 0.77% true gap, 13.39% 1-tree gap, 65.653-69.855 ms/epoch, 1.2318-1.2653 s 100k inference) against our Windows results/ CSVs.
+
+------------------------------------------------------------------------
+Entry 18 | Phase 9 | Chat 10 (Turn 2) | Member: Savina Methmica (27108843) | Date: 2026-12-14
+Tool: ChatGPT | Categories: A5, A10, A11 | Attached: signature.png (same thread)
+------------------------------------------------------------------------
+PROMPT:
+Thanks, we went through the draft and double-checked the numbers against our Windows CSVs — the technical stuff looks good.
+
+I've attached my signature for Page 1 ("Signed on behalf of the group:"). Before we submit, could you tweak a few things our group picked up?
+
+1. AI Declaration & Section 6.3: Please untick A4 and P1 — we used our own lecture slides/references and did all the coding, runs, and verification ourselves. Keep it under Assisted Work with A2, A3, A5, A6, A7, A8, A9, A10, and A11 ticked (for A11, write: "Word/PDF assembly, typesetting, and 300 DPI chart formatting from our group's code, CSVs, screenshots, and official templates"). Also tick both confirmation boxes at the bottom, keep the form strictly on 2 pages without splitting any table row across pages, and update Section 6.3 so it matches (A2–A3, A5–A11).
+2. Original template colors: Keep both the Plymouth cover sheet and the AI Declaration in their original colors, borders, and shading — don't turn them black and white.
+3. Portrait pages & screenshots: Keep every page Portrait A4 (no landscape pages). For the 4 PowerShell screenshots in Appendix B, please crop top-to-bottom only so the full width, prompt path, and original terminal colors stay intact, and keep the headings cleanly numbered B1–B4.
+4. Charts, brackets & GitHub link: Give Figures 2–4 a calm, muted 5-color palette (nothing heavy/bright) with different markers/line styles and light 8% SD shading so they're easy to read on screen and in B&W print. Double-check that all square brackets ] and vertical bars | render properly in the PDF equations, add our GitHub link (https://github.com/MahiruWelikala/Algorithm-for-Machine-Learning) on the Contents page, Table 6, and Appendix A, and refresh the TOC page numbers.
+
+FULL OUTPUT:
+Updated both reports and verified the **47-page portrait A4 layout**.
+
+- [PUSL2099_Project_Report.docx](sandbox:/workspace/scratch/2a07363d45d6/revised/PUSL2099_Project_Report.docx)
+- [PUSL2099_Project_Report.pdf](sandbox:/workspace/scratch/2a07363d45d6/revised/PUSL2099_Project_Report.pdf)
+
+All requested formatting changes are complete, including the signature, original template colours, cropped screenshots, muted charts with 8% shading, corrected equations, GitHub links and refreshed Contents page.
+
+The declaration spans exactly two pages, with your requested categories, A11 wording and both confirmations ticked. Section 6.3 matches those selections and transparently records ChatGPT’s report drafting and citation assistance.
+
+**Please review the declaration before submission** to ensure the selected categories reflect your university’s requirements.
+
+HOW WE USED IT:
+- Adopted: Applied all group-reviewed presentation fixes—Savina's group signature on Page 1, original full-color university cover and AI Declaration templates (zero split rows), uniform Portrait A4 layout, top-to-bottom-only full-width PowerShell screenshots (B1-B4), muted 300 DPI charts (8% SD bands), fixed PDF equation delimiters (] and |), clickable GitHub links, and updated Assisted Work declaration (A2-A3, A5-A11).
+- Adapted / Changed: Reviewed Section 6.3 and the final AI Declaration carefully before sign-off to confirm exact alignment with our complete 18-entry Appendix C log (Chats 1-10) and verified that all citations and technical interpretations remain the group's own work.
+- Verified: Inspected every rendered PDF page, tested all clickable TOC and GitHub links, verified 100% numeric consistency with our submitted PUSL2099_Routing_System.zip, and synced this complete 18-entry AI_use_log.txt into our final GitHub commit and report Appendix C.
