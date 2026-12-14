@@ -10,7 +10,9 @@ Requires Python 3.10+ (`numpy`, `matplotlib`, `scipy`). From inside `routing_pro
 python -m pip install -r requirements.txt
 ```
 
-## Run Commands
+## Run the tests and experiments
+
+The PDF uses the supplied Windows results. To keep those files, run the commands in a copy of the folder. `exact.py` saves the certified route and `main.py` regenerates the benchmark tables and figures. Execution times vary by computer.
 
 ```bash
 # Run all 8 automated unit tests (matrix, finite-difference gradients, 5 optimizers, tours, exact cuts)
@@ -23,7 +25,7 @@ python exact.py
 python main.py
 ```
 
-## Project Layout
+## Project files
 
 - `routing.py` — Matrix loader/validator, cyclic tour length, nearest neighbour, vectorized 2-opt, 6 candidate features, MLP rollout, and 1-tree lower bound.
 - `dataset.py` — Leak-free synthetic Euclidean graph generator and 2-opt reference decision extractor (24 train / 4 validation / 4 test graphs, seed 2026).
@@ -33,4 +35,11 @@ python main.py
 - `test_project.py` — 8-test `unittest` suite covering matrix invariants, central finite-difference gradients, two-step optimizer checks, brute-force small tours, edge masks, and subtour-cut enforcement.
 - `data/tsp_data_100_distance_matrix.csv` — Supplied 100x100 symmetric distance matrix.
 - `results/` — Verified Windows (`Python 3.14.7 | NumPy 2.5.5 | AMD64`) benchmark CSVs and charts matching `PUSL2099_Project_Report.pdf`.
-- `AI_use_log.txt` — Verbatim 18-entry AI tool use log (10 chats, Assisted Work A2–A3, A5–A11) matching Appendix C of the report.
+- `AI_use_log.txt` — The 18 original exchanges reproduced in Appendix C. The category labels within the entries describe the choices at the time. The declaration on pages 62–63 covers A1–A11 and P1.
+
+## Check the reported results
+
+- `results/test.csv` and `results/history.csv` give the test agreement and convergence by seed on page 37. A run first crosses the loss threshold when its training loss falls below 0.600. Table 11 uses the average loss at each epoch.
+- `results/routes.csv` gives the 100-start comparison in Table 12. The signed raw change is relative to the nearest-neighbour mean. The gap compares each best improved tour with the optimum of 793.55.
+- `results/best_route.csv` records the best heuristic tour of 799.65. `results/exact_route.csv` records the certified tour of 793.55 in Appendix B2. Both include the return to City_0.
+- `results/runtime.csv` records inference time on 100,000 repeated decisions from the test split. Each graph has 100 cities.

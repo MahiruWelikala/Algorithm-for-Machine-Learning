@@ -1,11 +1,17 @@
-PUSL2099 Algorithms for Machine Learning — AI Tool Use Log
-Project: Intelligent Routing & Decision System (NumPy MLP + 5 Optimizers + MILP Verifier)
-Tool Used: ChatGPT (6 members, 10 chats, 18 prompts)
-Categories Used: A2, A3, A5, A6, A7, A8, A9, A10, A11 (Assisted Work)
-Working Policy: Humans own architecture, integration, testing, and final code/report; ChatGPT is used
-for targeted code snippets, debugging, math checks, code review, plotting, test design, complexity checks,
-and report structuring, language refinement, and Word/PDF typesetting from group-supplied materials.
-All prompts and responses below are recorded unedited, followed by what we adopted, changed, and verified.
+PUSL2099 Algorithms for Machine Learning — AI tool use log
+Intelligent Routing & Decision System
+
+Tool: ChatGPT
+Project log: 6 members, 10 chats, 18 exchanges
+Final declaration: A1–A11 and P1 (report pages 62–63)
+
+The original project log follows. Entries 01–16 cover development and testing.
+Entries 17–18 cover the first report draft and the requested revisions. The prompts,
+outputs, dates, category labels and notes in these entries remain as recorded.
+
+The final declaration includes feature suggestions (A1), assistance with technical
+sources (A4) and the first report draft (P1). Section 6.3 also describes the later
+checks and editing. In the index, P1 in the Phase column means project phase 1.
 
 GROUP MEMBERS
 - M1: Mahiru Welikala (27108833) — GitHub: MahiruWelikala [Phases 01 & 08]
